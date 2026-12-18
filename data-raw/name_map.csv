@@ -1,0 +1,42 @@
+kind,source_id,howbig_name,p,n,n2,perturbation,scenario,include,note
+method,JGL_BIC,FGL,,,,,,TRUE,
+method,JGL_BIC_GGL,GGL,,,,,,TRUE,
+method,SSJGL,DSS-FGL,,,,,,TRUE,
+method,SSJGL_GGL,DSS-GGL,,,,,,TRUE,
+method,DiffNetFDR,DiffNetFDR,,,,,,TRUE,native FDR calls
+method,ONDSA,ONDSA,,,,,,TRUE,native FDR calls
+method,multiGGM,scale-multiGGM,,,,,,TRUE,multiGGM method ssvs; Bayesian rule c = 0.10
+method,mGHS,mGHS,,,,,,TRUE,Bayesian rule c = 0.10
+method,InvCov,InvCov,,,,,,TRUE,undefined when n <= p
+method,JRF,JRF,,,,,,FALSE,manuscript Section 7 roster leaves JRF out (no production null by default); set TRUE to include
+method,jewel,jewel,,,,,,FALSE,not in the manuscript howbig roster
+method,PNJGL,PNJGL,,,,,,FALSE,stability selection bounds false calls not FDR
+method,DTRACE,D-trace,,,,,,FALSE,supplement only; stability selection
+method,JGL_CV,FGL (CV),,,,,,FALSE,tuning sensitivity only
+method,JGL_CV_GGL,GGL (CV),,,,,,FALSE,tuning sensitivity only
+setting,SF-p250n100,,250,100,100,deletion,baseline,TRUE,sample-size sweep
+setting,SF-p250n250,,250,250,250,deletion,baseline,TRUE,sample-size sweep
+setting,SF-p250n500,,250,500,500,deletion,baseline,TRUE,sample-size sweep
+setting,SF-p250n1000,,250,1000,1000,deletion,baseline,TRUE,sample-size and feature-size sweeps
+setting,SF-p250n2000,,250,2000,2000,deletion,baseline,TRUE,sample-size sweep
+setting,SF-p250n5000,,250,5000,5000,deletion,baseline,TRUE,sample-size sweep
+setting,SF-p50n1000,,50,1000,1000,deletion,baseline,TRUE,feature-size sweep
+setting,SF-p100n1000,,100,1000,1000,deletion,baseline,TRUE,anchor; feature-size sweep
+setting,SF-p200n1000,,200,1000,1000,deletion,baseline,TRUE,feature-size sweep
+setting,SF-p300n1000,,300,1000,1000,deletion,baseline,TRUE,feature-size sweep
+setting,SF-p500n1000,,500,1000,1000,deletion,baseline,TRUE,feature-size sweep
+setting,SFCp100n1000-sb,,100,1000,1000,magnitude,baseline,TRUE,perturbation sweep (shared PD boost)
+setting,SF+p100n1000-sb,,100,1000,1000,deletion_magnitude,baseline,TRUE,perturbation sweep (shared PD boost)
+setting,SF0p100n1000,,100,1000,1000,no_difference,baseline,FALSE,negative control: power undefined
+setting,SF2-p100n1000,,100,1000,1000,deletion,ba_scale_free,TRUE,topology sweep
+setting,ER-p100n1000,,100,1000,1000,deletion,erdos_renyi,TRUE,topology sweep
+setting,AR1-p100n1000,,100,1000,1000,deletion,ar1_band,TRUE,topology sweep
+setting,SF-p100n1000-unifD,,100,1000,1000,deletion,uniform_weights,TRUE,edge-weight sweep
+setting,SF-p100n1000-zi05,,100,1000,1000,deletion,censored_5,TRUE,data-distribution sweep
+setting,SF-p100n1000-zi25,,100,1000,1000,deletion,censored_25,TRUE,data-distribution sweep
+setting,SF-p100n1000-zi50,,100,1000,1000,deletion,censored_50,TRUE,data-distribution sweep
+setting,SF-p100n50,,100,50,50,deletion,baseline,TRUE,design variant p = 2n
+setting,SF-p100n100,,100,100,100,deletion,baseline,TRUE,design variant p = n
+setting,SF-p100n1000-unbal3,,100,500,1500,deletion,baseline,TRUE,design variant unequal groups
+setting,SF-p100n1000-danaher,,100,1000,1000,deletion,danaher,TRUE,Danaher-style design
+setting,SF-p100n1000-danaher06,,100,1000,1000,deletion,danaher_cov06,TRUE,Danaher-style design with covariance x 0.6

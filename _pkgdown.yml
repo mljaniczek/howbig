@@ -1,0 +1,28 @@
+url: https://mljaniczek.github.io/howbig/
+template:
+  bootstrap: 5
+reference:
+- title: Power and sample size
+  contents:
+  - power_for
+  - n_for
+  - howbig_compare
+  - simulate_power
+- title: Plots
+  contents: starts_with("plot.")
+- title: What the grid covers
+  contents:
+  - howbig_coverage
+  - howbig_grid_info
+  - howbig_methods
+  - howbig_scenarios
+articles:
+- title: Using howbig
+  navbar: ~
+  contents:
+  - howbig
+  - choosing-a-perturbation
+  - planning-a-study
+- title: Background
+  contents: articles/methodology
+

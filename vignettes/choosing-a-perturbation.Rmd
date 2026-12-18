@@ -1,0 +1,92 @@
+---
+title: "Which perturbation matches my study?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Which perturbation matches my study?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(howbig)
+```
+
+Every `howbig` answer depends on the kind of change you expect between your
+two groups, given by the `perturbation` argument. The three choices are the
+perturbations in the simulation study. In each one the change is confined to
+a module of 25 features (think: one pathway); the rest of the network is the
+same in both groups.
+
+| `perturbation` | What changes in group 2 | Biological picture |
+|---|---|---|
+| `"deletion"` | Every edge in one module is removed | A pathway is switched off: its genes stop co-regulating each other |
+| `"magnitude"` | Every edge in one module gets 1.5 times stronger; no edge appears or disappears | A pathway is turned up: its genes keep the same partners but interact more strongly |
+| `"deletion_magnitude"` | One module's edges are removed **and** a second module's edges strengthen | Several things change at once, as in many disease contrasts |
+
+## Examples
+
+**Deletion.** A tumor suppressor's pathway is silenced in tumors, so the
+regulatory links among its genes, present in normal tissue, disappear. A
+knockout experiment that removes a regulator has the same shape. Most
+simulations in the methods literature use this kind of change.
+
+**Magnitude.** In proliferating tumors the cell-cycle pathway is more active:
+its genes are connected to the same partners as in normal tissue, but the
+conditional dependencies between them are stronger. A drug treatment that
+amplifies an existing signaling cascade, or a metabolic pathway running at
+higher flux, look similar. Nothing is gained or lost, only strengthened.
+
+**Deletion + Magnitude.** One pathway is lost while another is amplified,
+for example a tumor that silences an apoptosis pathway and upregulates a
+growth pathway.
+
+## Why it matters
+
+Magnitude is the harder signal. Many methods penalize the two groups toward
+the same edges, which suits a change in which edges exist but can blur a
+change in edge strength. Some methods also call too many false edges under
+a magnitude change, so `howbig` reports the achieved FDR next to the power.
+
+```{r compare-perts, echo = FALSE}
+cov <- howbig_coverage()
+both <- merge(cov[cov$perturbation == "deletion" & cov$scenario == "baseline", ],
+              cov[cov$perturbation == "magnitude" & cov$scenario == "baseline", ],
+              by = c("method", "p", "n", "n2"), suffixes = c(".del", ".mag"))
+if (nrow(both)) {
+  d <- both[1, c("p", "n")]
+  both <- both[both$p == d$p & both$n == d$n, ]
+  tab <- data.frame(Method = both$method,
+                    `Power, deletion` = round(both$sensitivity_mean.del, 2),
+                    `Power, magnitude` = round(both$sensitivity_mean.mag, 2),
+                    `Achieved FDR, magnitude` = round(both$achieved_fdr_mean.mag, 3),
+                    check.names = FALSE)
+  tab <- tab[order(match(tab$Method, howbig_methods()$method)), ]
+  knitr::kable(tab, row.names = FALSE, caption = sprintf(
+    "Power at FDR 0.05 with p = %g and n = %g per group, from the simulation grid%s.",
+    d$p, d$n, if (identical(howbig_grid_info()$status, "production")) ""
+    else " (provisional: earlier version of the grid)"))
+}
+```
+
+## Not sure? Try both
+
+If you can't say whether the change you care about is a loss of
+connections or a strengthening of them, ask both questions and plan for the
+harder one:
+
+```{r, eval = FALSE}
+power_for(p = 100, n = 500, method = "GGL", perturbation = "deletion")
+power_for(p = 100, n = 500, method = "GGL", perturbation = "magnitude")
+```
+
+Magnitude designs are simulated at single designs rather than along the
+sweeps, so for most `p` and `n` the magnitude question needs
+`simulate = TRUE`. `howbig` prints the exact call when it does.
+
+## What none of these cover
+
+All three perturbations put the change in one or two modules of 25 features
+and leave the rest of the network alone. If you expect diffuse change spread
+thinly across many pathways, or edges that switch sign, `howbig`'s answers
+may be optimistic or pessimistic, and are best treated as a rough guide.

@@ -1,0 +1,18 @@
+# TODO (Margaret): fill in title, journal, year, volume, pages and DOI once
+# the manuscript is accepted. Placeholders are in square brackets.
+bibentry(
+  bibtype = "Article",
+  title   = "[Title of the differential network analysis tutorial]",
+  author  = c(person("Margaret", "Janiczek"),
+              person("Raji", "Balasubramanian"),
+              person("[Other authors]")),
+  journal = "[Journal]",
+  year    = "[Year]",
+  note    = "[Volume, pages, DOI]. howbig R package: https://github.com/mljaniczek/howbig",
+  textVersion = paste(
+    "Janiczek M, Balasubramanian R, [other authors] ([Year]).",
+    "[Title of the differential network analysis tutorial].",
+    "[Journal], [volume, pages, DOI].",
+    "R package howbig: https://github.com/mljaniczek/howbig"
+  )
+)

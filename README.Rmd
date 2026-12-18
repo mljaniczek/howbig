@@ -1,0 +1,186 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-",
+                      out.width = "100%", dpi = 150)
+library(howbig)
+info <- howbig_grid_info()
+provisional <- !identical(info$status, "production")
+# Numbers quoted in the text are computed from the shipped grid, so they
+# update when the grid is rebuilt.
+n80 <- n_for(p = 250, power = 0.8, method = "FGL")
+n80_txt <- if (is.finite(n80$n)) {
+  paste0("about ", format(signif(n80$n, 2), big.mark = ","))
+} else {
+  paste0("more than ", format(max(howbig_coverage("FGL")$n), big.mark = ","))
+}
+de250 <- howbig:::.diff_edges(250, "deletion")
+prov_note <- if (provisional)
+  " *(Provisional: these numbers come from an earlier version of the simulation grid and will change when it is rebuilt from the production runs.)*" else ""
+```
+
+# howbig
+
+<!-- badges: start -->
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+**How big a sample do you need to find what changed in a network?**
+
+`howbig` gives power and sample-size calculations for differential network
+analysis: comparing two groups' estimated graphical models to find the
+edges that differ. It is a network-native, method-aware analogue to
+[pwr](https://cran.r-project.org/package=pwr).
+
+Its answers are empirical. They come from the simulation study in our
+tutorial on differential network analysis, which ran
+`r length(info$methods)` methods across sample sizes, numbers of features,
+and kinds of differential signal, plus an on-demand simulator for designs
+the study didn't cover. That evidence shows things a formula would hide:
+
+- **Required sample sizes are large.** With 250 features, FGL needs
+  `r n80_txt` samples per group to detect 80% of the differential
+  edges.`r prov_note`
+- **Method choice matters, and no method wins everywhere.**
+- **Some methods lose FDR control under some kinds of change.** `howbig`
+  reports the false discovery rate a method actually achieves, next to its
+  power, so that problem is visible.
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("mljaniczek/howbig")
+```
+
+Looking up and interpolating the grid needs nothing else. To *simulate* a
+method you also need its package; `dependencies = TRUE` installs them all
+(several come from GitHub):
+
+```r
+remotes::install_github("mljaniczek/howbig", dependencies = TRUE)
+```
+
+## Example
+
+You need four things: roughly how many features you'll measure (`p`), the
+number of samples per group (`n`), the method you plan to use, and what
+kind of change you expect between groups. Method and perturbation names
+are the ones used in the manuscript (see `howbig_methods()` and
+`vignette("choosing-a-perturbation")`).
+
+```{r example}
+library(howbig)
+
+power_for(p = 250, n = 1000, method = "FGL", perturbation = "deletion")
+```
+
+*Power* here is **sensitivity**: the share of truly differential edges a
+method detects while controlling the false discovery rate at 5%. Note how
+few edges actually differ: with 250 features, about
+`r round(de250$n_diff)` of `r format(de250$n_pairs, big.mark = ",")`
+feature pairs. That rarity is why large samples are needed.
+
+To go the other way, ask for the sample size that reaches a target power:
+
+```{r}
+n_for(p = 250, power = 0.8, method = "FGL")
+```
+
+Compare every method at the same design, and plot their power curves:
+
+```{r compare, fig.height = 4.2, fig.alt = "Power against samples per group for each method in the grid at p = 250, with the design n = 1000 marked on each curve."}
+cmp <- howbig_compare(p = 250, n = 1000, perturbation = "deletion")
+cmp
+plot(cmp)
+```
+
+## What the grid covers
+
+Before you ask, see what was simulated. Each point below is a simulated
+design (for the Deletion perturbation in the main scenario unless labeled);
+answers between points of the two sweeps are interpolated, and anything else
+is simulated on request.
+
+```{r coverage-table}
+cov <- howbig_coverage("FGL")
+cov[, c("perturbation", "scenario", "p", "n", "n2", "sensitivity_mean", "n_reps")]
+```
+
+```{r coverage, echo = FALSE, fig.height = 4, fig.alt = "Scatter plot of the simulated designs: features p against samples per group n, log scale. The sample-size sweep is a vertical line of points at one p and the feature-size sweep a horizontal line at n = 1000; other perturbations, scenarios and design variants appear as separately marked points."}
+g <- howbig_coverage()
+g$kind <- ifelse(g$scenario != "baseline", "Other scenario",
+          ifelse(g$perturbation != "deletion", "Other perturbation",
+          ifelse(g$n != g$n2, "Unequal groups",
+          ifelse(g$p == info$n_arm_p | g$n == info$p_arm_n, "Sweep", "Other design"))))
+cells <- unique(g[, c("p", "n", "kind")])
+kinds <- c("Sweep", "Other design", "Unequal groups", "Other perturbation",
+           "Other scenario")
+cols <- c("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#7b5cd6")
+pch <- c(16, 17, 15, 18, 1)
+k <- match(cells$kind, kinds)
+# nudge designs that share a (p, n) so each kind stays visible
+grp <- paste(cells$p, cells$n)
+off <- ave(k, grp, FUN = function(v) seq_along(v) - (length(v) + 1) / 2)
+cells$px <- cells$p * 1.06^off
+op <- par(mar = c(4.2, 4.2, 1, 1), las = 1)
+plot(cells$px, cells$n, log = "xy", pch = pch[k], col = cols[k], cex = 1.5,
+     xlab = "Features (p, log scale)", ylab = "Samples per group (n, log scale)",
+     xlim = range(c(40, g$p)) * c(1, 1.05), ylim = range(c(40, g$n)) * c(1, 1.3))
+abline(v = info$n_arm_p, h = info$p_arm_n, col = "grey90")
+points(cells$px, cells$n, pch = pch[k], col = cols[k], cex = 1.5)
+present <- kinds %in% cells$kind
+legend("topleft", kinds[present], pch = pch[present], col = cols[present],
+       bty = "n", cex = 0.8)
+par(op)
+```
+
+Interpolation happens only *along* a sweep: between sample sizes at
+p = `r info$n_arm_p`, or between feature counts at n = `r info$p_arm_n`.
+`howbig` does not interpolate between the two sweeps; it simulates instead.
+
+## How answers are produced
+
+Every answer states where it came from:
+
+| Provenance | Meaning | Speed |
+|---|---|---|
+| in grid | A simulated design (typically 100 replicates) | instant |
+| interpolated | Between two designs of the sample-size or feature-size sweep | instant |
+| simulated | A fresh simulation of your exact design | minutes to hours |
+| off grid | Not answerable from the grid; `howbig` says why, names the nearest simulated design, and gives the call to simulate yours | - |
+
+```{r}
+power_for(p = 150, n = 1500, method = "FGL")
+```
+
+Rerunning with `simulate = TRUE` simulates that design, as do unequal group
+sizes (`n = c(600, 1400)`) and FDR targets other than 5%. Each simulation
+estimates its runtime before it starts and refuses to start runs longer than
+`max_minutes`.
+
+The grid's provenance travels with it:
+
+```{r}
+howbig_grid_info()
+```
+
+## Learn more
+
+- [Get started](https://mljaniczek.github.io/howbig/articles/howbig.html):
+  power, sample size, comparison and simulation.
+- [Which perturbation matches my study?](https://mljaniczek.github.io/howbig/articles/choosing-a-perturbation.html)
+- [Planning a study](https://mljaniczek.github.io/howbig/articles/planning-a-study.html):
+  a worked example based on the manuscript's TCGA breast cancer analysis.
+- [Methodology](https://mljaniczek.github.io/howbig/articles/methodology.html):
+  how the networks are generated, how each method is scored, and how
+  `howbig` was validated.
+
+Results are summarized and wrangled with the
+[`ggmtools`](https://github.com/mljaniczek/ggmtools) package; the methods
+are fitted with `JGL`, `spikeyglass`, `multiGGM` and `iJRFNet`. To cite
+`howbig`, run `citation("howbig")`.
